@@ -151,6 +151,28 @@
     .source-link { display: inline-block; margin-top: 20px; color: #9fbca5; font-size: 12px; text-decoration-color: rgba(159, 188, 165, .4); text-underline-offset: 3px; }
     .source-link[hidden] { display: none; }
     .source-link:hover { color: #d2e8d4; }
+    .csv-tools { margin-top: 18px; }
+    .csv-button {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1px solid rgba(189, 211, 194, .23);
+      border-radius: 9px;
+      background: rgba(56, 80, 66, .28);
+      color: #d5e3d7;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+    }
+    .csv-button:hover { background: rgba(72, 102, 83, .42); }
+    .csv-button:focus-visible { outline: 3px solid #edc876; outline-offset: 2px; }
+    .csv-button:disabled { cursor: wait; opacity: .65; }
+    .csv-button-secondary { background: transparent; }
+    .csv-button[hidden] { display: none; }
+    .csv-info { margin: 8px 0 0; color: #91a196; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
     .next-puzzle {
       display: flex;
       width: 100%;
@@ -186,6 +208,7 @@
       .puzzle-meta { margin-bottom: 13px; }
       .status-card { min-height: auto; }
       .source-link { margin-top: 12px; }
+      .csv-tools { margin-top: 12px; }
       .topbar .eyebrow { display: none; }
     }
 
@@ -224,6 +247,12 @@
         </div>
         <button id="next-puzzle" class="next-puzzle" type="button" hidden><span>Next puzzle</span><span aria-hidden="true">→</span></button>
         <a id="source-link" class="source-link" href="https://lichess.org/game/787zsVup/black#48" target="_blank" rel="noreferrer">View source game on Lichess ↗</a>
+        <div class="csv-tools">
+          <input id="csv-picker" type="file" accept=".csv,text/csv" hidden>
+          <button id="load-csv" class="csv-button" type="button">Load full Lichess CSV</button>
+          <button id="sample-puzzles" class="csv-button csv-button-secondary" type="button" hidden>Use bundled samples</button>
+          <p id="csv-info" class="csv-info" aria-live="polite">Optional: choose lichess_db_puzzle.csv to sample puzzles from the full export.</p>
+        </div>
       </section>
     </main>
   </div>
@@ -298,9 +327,17 @@
     const puzzleThemes = document.getElementById("puzzle-themes");
     const nextPuzzleButton = document.getElementById("next-puzzle");
     const sourceLink = document.getElementById("source-link");
+    const csvPicker = document.getElementById("csv-picker");
+    const loadCsvButton = document.getElementById("load-csv");
+    const samplePuzzlesButton = document.getElementById("sample-puzzles");
+    const csvInfo = document.getElementById("csv-info");
+    let bundledPuzzles = [];
     let puzzles = [];
     let puzzleIndex = 0;
     let puzzle = null;
+    let csvWorker = null;
+    let csvWorkerUrl = null;
+    let usingFullCsv = false;
     let playerColor = "w";
     let board = {};
     let selectedSquare = null;
@@ -310,12 +347,29 @@
     let lastMove = null;
 
     try {
-      puzzles = puzzleCsvRows.map(parsePuzzleRow);
-      if (puzzles.length < 2) throw new Error("At least two puzzle rows are needed for this set.");
+      bundledPuzzles = puzzleCsvRows.map(parsePuzzleRow);
+      if (bundledPuzzles.length < 2) throw new Error("At least two puzzle rows are needed for this set.");
+      puzzles = bundledPuzzles;
       loadPuzzle(0);
     } catch (error) {
       showDataError(error);
     }
+
+    loadCsvButton.addEventListener("click", () => csvPicker.click());
+    csvPicker.addEventListener("change", () => {
+      const file = csvPicker.files && csvPicker.files[0];
+      csvPicker.value = "";
+      if (file) loadFullCsv(file);
+    });
+    samplePuzzlesButton.addEventListener("click", () => {
+      stopCsvWorker();
+      puzzles = bundledPuzzles;
+      usingFullCsv = false;
+      csvInfo.textContent = "Using the bundled two-puzzle sample.";
+      samplePuzzlesButton.hidden = true;
+      loadCsvButton.disabled = false;
+      loadPuzzle(0);
+    });
 
     nextPuzzleButton.addEventListener("click", () => {
       const nextIndex = (puzzleIndex + 1) % puzzles.length;
@@ -325,6 +379,193 @@
         showDataError(error);
       }
     });
+
+    function loadFullCsv(file) {
+      if (typeof Worker === "undefined") {
+        showCsvLoadError("This browser does not support background workers, so the full export was not loaded.");
+        return;
+      }
+      stopCsvWorker();
+      loadCsvButton.disabled = true;
+      csvInfo.textContent = `Checking ${file.name} and sampling puzzle rows...`;
+      setStatus("Loading CSV sample", "The large file is being sampled in the background. The board will stay responsive.", "↗", "neutral");
+
+      const workerSource = String.raw`
+        const expectedHeader = ["PuzzleId", "FEN", "Moves", "Rating", "RatingDeviation", "Popularity", "NbPlays", "Themes", "GameUrl", "OpeningTags", "DailyDate"];
+
+        function parseCsvLine(line) {
+          const fields = [];
+          let field = "";
+          let quoted = false;
+          for (let index = 0; index < line.length; index += 1) {
+            const character = line[index];
+            if (character === '"') {
+              if (quoted && line[index + 1] === '"') {
+                field += '"';
+                index += 1;
+              } else {
+                quoted = !quoted;
+              }
+            } else if (character === "," && !quoted) {
+              fields.push(field);
+              field = "";
+            } else {
+              field += character;
+            }
+          }
+          if (quoted) return null;
+          fields.push(field);
+          return fields;
+        }
+
+        function decodeParts(parts, length) {
+          const bytes = new Uint8Array(length);
+          let offset = 0;
+          for (const part of parts) {
+            bytes.set(part, offset);
+            offset += part.length;
+          }
+          return new TextDecoder("utf-8").decode(bytes).replace(/\r$/, "");
+        }
+
+        async function lineAt(file, offset) {
+          let start = offset;
+          if (offset > 0) {
+            const previous = new Uint8Array(await file.slice(offset - 1, offset).arrayBuffer());
+            if (previous[0] !== 10) {
+              let cursor = offset;
+              let found = false;
+              while (cursor < file.size && cursor - offset < 131072) {
+                const chunk = new Uint8Array(await file.slice(cursor, Math.min(cursor + 16384, file.size)).arrayBuffer());
+                const newline = chunk.indexOf(10);
+                if (newline >= 0) {
+                  start = cursor + newline + 1;
+                  found = true;
+                  break;
+                }
+                cursor += chunk.length;
+              }
+              if (!found) return "";
+            }
+          }
+
+          const parts = [];
+          let length = 0;
+          let cursor = start;
+          while (cursor < file.size && length < 65536) {
+            const chunk = new Uint8Array(await file.slice(cursor, Math.min(cursor + 16384, file.size)).arrayBuffer());
+            const newline = chunk.indexOf(10);
+            if (newline >= 0) {
+              parts.push(chunk.subarray(0, newline));
+              length += newline;
+              return decodeParts(parts, length);
+            }
+            parts.push(chunk);
+            length += chunk.length;
+            cursor += chunk.length;
+          }
+          if (cursor >= file.size) return decodeParts(parts, length);
+          return "";
+        }
+
+        self.onmessage = async function(event) {
+          const file = event.data.file;
+          const target = event.data.target;
+          try {
+            const headerLine = await lineAt(file, 0);
+            const headers = parseCsvLine(headerLine.replace(/^\uFEFF/, ""));
+            if (!headers || headers.map((value) => value.trim()).join(",") !== expectedHeader.join(",")) {
+              throw new Error("The selected file does not have the expected Lichess puzzle CSV header.");
+            }
+            const rows = [];
+            const seen = new Set();
+            const attemptsLimit = target * 30;
+            const available = Math.max(1, file.size - headerLine.length - 1);
+            for (let attempt = 0; attempt < attemptsLimit && rows.length < target; attempt += 1) {
+              const offset = Math.floor(headerLine.length + Math.random() * available);
+              const line = await lineAt(file, offset);
+              if (!line) continue;
+              const fields = parseCsvLine(line);
+              if (!fields || fields.length !== 11) continue;
+              const id = fields[0].trim();
+              const fen = fields[1].trim().split(/\s+/);
+              const moves = fields[2].trim().split(/\s+/);
+              if (!id || seen.has(id) || fen.length !== 6 || !/^[wb]$/.test(fen[1]) || moves.length < 2) continue;
+              if (moves.some((move) => !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))) continue;
+              if (!/^https:\/\/lichess\.org\//.test(fields[8])) continue;
+              seen.add(id);
+              rows.push(line);
+              if (rows.length % 3 === 0) self.postMessage({ type: "progress", found: rows.length, target: target });
+            }
+            if (rows.length < 2) throw new Error("Could not find at least two valid puzzle rows. Check that the full CSV export is selected.");
+            self.postMessage({ type: "complete", rows: rows });
+          } catch (error) {
+            self.postMessage({ type: "error", message: error && error.message ? error.message : "The CSV could not be read." });
+          }
+        };
+      `;
+
+      try {
+        const workerBlob = new Blob([workerSource], { type: "text/javascript" });
+        csvWorkerUrl = URL.createObjectURL(workerBlob);
+        csvWorker = new Worker(csvWorkerUrl);
+      } catch (error) {
+        showCsvLoadError("The browser could not start the CSV reader. Try a current browser and select the export again.");
+        return;
+      }
+
+      csvWorker.onmessage = (event) => {
+        const message = event.data;
+        if (message.type === "progress") {
+          csvInfo.textContent = `Sampling the export: ${message.found} of ${message.target} puzzles found...`;
+          return;
+        }
+        if (message.type === "error") {
+          showCsvLoadError(message.message);
+          return;
+        }
+        if (message.type === "complete") {
+          try {
+            const sampledPuzzles = [];
+            message.rows.forEach((row) => {
+              try { sampledPuzzles.push(parsePuzzleRow(row)); } catch { /* Skip malformed rows in the sample. */ }
+            });
+            if (sampledPuzzles.length < 2) throw new Error("The CSV sample did not contain at least two usable puzzles.");
+            puzzles = sampledPuzzles;
+            usingFullCsv = true;
+            samplePuzzlesButton.hidden = false;
+            csvInfo.textContent = `Loaded ${sampledPuzzles.length} sampled puzzles from ${file.name}.`;
+            loadPuzzle(0);
+            setStatus("CSV sample ready", `Choose moves from the sampled puzzles in ${file.name}.`, "✓", "neutral");
+          } catch (error) {
+            showCsvLoadError(error.message || "The sampled puzzle rows could not be parsed.");
+          }
+          loadCsvButton.disabled = false;
+          stopCsvWorker();
+        }
+      };
+      csvWorker.onerror = () => showCsvLoadError("The browser encountered a problem while sampling the CSV.");
+      csvWorker.postMessage({ file: file, target: 12 });
+    }
+
+    function showCsvLoadError(message) {
+      loadCsvButton.disabled = false;
+      samplePuzzlesButton.hidden = !usingFullCsv;
+      csvInfo.textContent = `CSV not loaded: ${message}`;
+      setStatus("Could not load CSV", message, "!", "wrong");
+      stopCsvWorker();
+    }
+
+    function stopCsvWorker() {
+      if (csvWorker) {
+        csvWorker.terminate();
+        csvWorker = null;
+      }
+      if (csvWorkerUrl) {
+        URL.revokeObjectURL(csvWorkerUrl);
+        csvWorkerUrl = null;
+      }
+    }
 
     function readFen(fen) {
       const rows = fen.split(/\s+/)[0].split("/");

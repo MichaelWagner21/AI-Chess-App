@@ -37,9 +37,9 @@ Each milestone ends with a working version that can be opened in a browser and t
 
 **Browser result:** Open the app with the full `lichess_db_puzzle.csv` export available and play puzzles selected from it.
 
-- [ ] Decide how the browser will access the full CSV (for example, selecting the local file or preparing a smaller app data file from it).
-- [ ] Handle the export's size without freezing the browser during puzzle selection.
-- [ ] Choose puzzles from the loaded data and retain the same solving and retry behavior.
+- [x] Let the player select the local CSV file in the browser.
+- [x] Sample rows from the large export in a Web Worker using file slices so the browser stays responsive.
+- [x] Load sampled puzzles into the existing solve, retry, and next-puzzle flow.
 - [ ] Verify the full-data workflow in a browser with the actual export.
 
 ## CSV details to account for
