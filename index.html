@@ -99,6 +99,7 @@
     .square:focus-visible { z-index: 2; outline: 3px solid #edc876; outline-offset: -4px; }
     .square.selected { box-shadow: inset 0 0 0 5px rgba(240, 195, 83, .94); }
     .square.last-move { background-image: linear-gradient(rgba(239, 195, 83, .3), rgba(239, 195, 83, .3)); }
+    .square.hint-square { box-shadow: inset 0 0 0 5px rgba(125, 224, 157, .95); }
     .square.wrong-target { animation: nudge .22s ease-in-out 2; }
 
     .piece {
@@ -176,6 +177,11 @@
     .next-puzzle:hover { background: #c0ddc2; transform: translateY(-1px); }
     .next-puzzle:focus-visible { outline: 3px solid #edc876; outline-offset: 3px; }
     .next-puzzle[hidden] { display: none; }
+    .puzzle-actions { display: flex; gap: 9px; margin-top: 12px; }
+    .assist-button { flex: 1; padding: 11px 12px; border: 1px solid rgba(177, 215, 184, .34); border-radius: 10px; background: rgba(56, 80, 66, .55); color: #d7ead9; cursor: pointer; font: inherit; font-size: 12px; font-weight: 750; }
+    .assist-button:hover { background: rgba(75, 109, 86, .75); }
+    .assist-button:focus-visible { outline: 3px solid #edc876; outline-offset: 3px; }
+    .assist-button:disabled { opacity: .5; cursor: default; }
     .turn-dot.is-black { background: #26302c; border: 1px solid rgba(255,255,255,.45); }
 
     @keyframes nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -226,6 +232,10 @@
         <div id="status-card" class="status-card" role="status" aria-live="polite">
           <div class="status-row"><span id="status-icon" class="status-icon" aria-hidden="true">↗</span><span id="status-title">Your move</span></div>
           <p id="status-detail">Select a white piece, then choose its destination. You can also drag it.</p>
+        </div>
+        <div class="puzzle-actions" aria-label="Puzzle help">
+          <button id="hint-button" class="assist-button" type="button">Hint</button>
+          <button id="solution-button" class="assist-button" type="button">Solution</button>
         </div>
         <section class="streak-card" aria-label="Puzzle streak">
           <p class="streak-heading">Clean streak</p>
@@ -414,12 +424,16 @@
     const puzzleThemes = document.getElementById("puzzle-themes");
     const nextPuzzleButton = document.getElementById("next-puzzle");
     const sourceLink = document.getElementById("source-link");
+    const hintButton = document.getElementById("hint-button");
+    const solutionButton = document.getElementById("solution-button");
     const currentStreakLabel = document.getElementById("current-streak");
     const bestStreakLabel = document.getElementById("best-streak");
     const STREAK_STORAGE_KEY = "tactic-room-streak-v1";
     let cleanStreak = 0;
     let bestStreak = 0;
     let puzzleHadWrongMove = false;
+    let puzzleUsedHelp = false;
+    let hintedSquare = null;
     let puzzles = [];
     let puzzleIndex = 0;
     let puzzle = null;
@@ -454,6 +468,8 @@
         showDataError(error);
       }
     });
+    hintButton.addEventListener("click", showHint);
+    solutionButton.addEventListener("click", playSolutionMove);
 
     function readFen(fen) {
       const rows = fen.split(/\s+/)[0].split("/");
@@ -494,6 +510,10 @@
       nextPlayerMoveIndex = 1;
       lastMove = { from: candidate.moves[0].slice(0, 2), to: candidate.moves[0].slice(2, 4) };
       puzzleHadWrongMove = false;
+      puzzleUsedHelp = false;
+      hintedSquare = null;
+      hintButton.disabled = false;
+      solutionButton.disabled = false;
 
       puzzleCounter.textContent = `Puzzle ${String(index + 1).padStart(2, "0")} of ${puzzles.length}`;
       puzzleIdLabel.textContent = `PUZZLE ${candidate.id}`;
@@ -567,6 +587,7 @@
           cell.setAttribute("aria-label", `${square}${piece ? `, ${pieceName(piece)}` : ""}`);
           cell.setAttribute("aria-selected", selectedSquare === square ? "true" : "false");
           if (selectedSquare === square) cell.classList.add("selected");
+          if (hintedSquare === square) cell.classList.add("hint-square");
           if (lastMove && (lastMove.from === square || lastMove.to === square)) cell.classList.add("last-move");
           cell.draggable = Boolean(piece && isPlayerPiece(piece) && !solved && !replyPending);
 
@@ -647,40 +668,11 @@
       if (solved || replyPending || !board[from] || !isPlayerPiece(board[from])) return;
       const expectedMove = puzzle.moves[nextPlayerMoveIndex];
       if (expectedMove && from === expectedMove.slice(0, 2) && to === expectedMove.slice(2, 4)) {
-        const moved = applyUciMove(board, expectedMove);
-        if (!moved) return;
-        selectedSquare = null;
-        lastMove = { from, to };
-        nextPlayerMoveIndex += 1;
-
-        if (nextPlayerMoveIndex >= puzzle.moves.length) {
-          finishPuzzle();
-          return;
-        }
-
-        const reply = puzzle.moves[nextPlayerMoveIndex];
-        replyPending = true;
-        setTurn(playerColor === "w" ? "b" : "w");
-        setStatus("Correct move", "The opponent responds...", "↗", "neutral");
-        renderBoard();
-        window.setTimeout(() => {
-          applyUciMove(board, reply);
-          lastMove = { from: reply.slice(0, 2), to: reply.slice(2, 4) };
-          nextPlayerMoveIndex += 1;
-          replyPending = false;
-
-          if (nextPlayerMoveIndex >= puzzle.moves.length) {
-            finishPuzzle();
-            return;
-          }
-
-          setTurn(playerColor);
-          setStatus("Your move", "Good. Find the next move in the line.", "↗", "neutral");
-          renderBoard();
-        }, 450);
+        playExpectedMove(expectedMove, false);
         return;
       }
       selectedSquare = null;
+      hintedSquare = null;
       puzzleHadWrongMove = true;
       cleanStreak = 0;
       saveStreak();
@@ -691,6 +683,64 @@
         target.classList.add("wrong-target");
         window.setTimeout(() => target.classList.remove("wrong-target"), 500);
       }
+    }
+
+    function markHelpUsed() {
+      if (puzzleUsedHelp) return;
+      puzzleUsedHelp = true;
+      cleanStreak = 0;
+      saveStreak();
+    }
+
+    function showHint() {
+      if (solved || replyPending) return;
+      const move = puzzle.moves[nextPlayerMoveIndex];
+      if (!move) return;
+      markHelpUsed();
+      hintedSquare = move.slice(0, 2);
+      renderBoard();
+      setStatus("Hint", `Look at the piece on ${hintedSquare}.`, "?", "neutral");
+    }
+
+    function playSolutionMove() {
+      if (solved || replyPending) return;
+      const move = puzzle.moves[nextPlayerMoveIndex];
+      if (!move) return;
+      markHelpUsed();
+      hintedSquare = null;
+      playExpectedMove(move, true);
+    }
+
+    function playExpectedMove(move, assisted) {
+      const from = move.slice(0, 2);
+      const to = move.slice(2, 4);
+      if (!applyUciMove(board, move)) return;
+      selectedSquare = null;
+      hintedSquare = null;
+      lastMove = { from, to };
+      nextPlayerMoveIndex += 1;
+      if (nextPlayerMoveIndex >= puzzle.moves.length) {
+        finishPuzzle();
+        return;
+      }
+      const reply = puzzle.moves[nextPlayerMoveIndex];
+      replyPending = true;
+      setTurn(playerColor === "w" ? "b" : "w");
+      setStatus(assisted ? "Solution played" : "Correct move", assisted ? `Played ${from} → ${to}. The opponent responds...` : "The opponent responds...", assisted ? "✓" : "↗", "neutral");
+      renderBoard();
+      window.setTimeout(() => {
+        applyUciMove(board, reply);
+        lastMove = { from: reply.slice(0, 2), to: reply.slice(2, 4) };
+        nextPlayerMoveIndex += 1;
+        replyPending = false;
+        if (nextPlayerMoveIndex >= puzzle.moves.length) {
+          finishPuzzle();
+          return;
+        }
+        setTurn(playerColor);
+        setStatus("Your move", "Good. Find the next move in the line.", "↗", "neutral");
+        renderBoard();
+      }, 450);
     }
 
     function colorName(color) {
@@ -707,7 +757,7 @@
       solved = true;
       replyPending = false;
       selectedSquare = null;
-      if (!puzzleHadWrongMove) {
+      if (!puzzleHadWrongMove && !puzzleUsedHelp) {
         cleanStreak += 1;
         bestStreak = Math.max(bestStreak, cleanStreak);
         saveStreak();
@@ -717,6 +767,8 @@
       const lastPuzzle = puzzleIndex === puzzles.length - 1;
       nextPuzzleButton.querySelector("span").textContent = lastPuzzle ? "Restart puzzle set" : "Next puzzle";
       nextPuzzleButton.hidden = false;
+      hintButton.disabled = true;
+      solutionButton.disabled = true;
       setStatus(lastPuzzle ? "Puzzle set complete" : "Puzzle solved", lastPuzzle ? "Excellent. You completed the sample set." : "Excellent. You found the complete line.", "✓", "solved");
       renderBoard();
     }

@@ -60,3 +60,11 @@ The Lichess export is standard CSV with these columns: `PuzzleId`, `FEN`, `Moves
 - [x] Save streaks in browser local storage.
 - [ ] Verify behavior in a browser, including reload persistence.
 - [ ] Publish the update with GitHub Pages.
+
+## Milestone 6 - Add hint and solution controls
+
+- [x] Hint highlights the source square for the next solution move until a move is made.
+- [x] Solution displays and plays the next player move through the existing reply flow.
+- [x] Clear the solution move highlight when the opponent replies.
+- [x] Reset the current streak on help use and exclude that puzzle from streak credit.
+- [x] Verify hint and solution behavior in the browser.
