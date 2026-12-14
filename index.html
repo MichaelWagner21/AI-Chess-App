@@ -151,28 +151,6 @@
     .source-link { display: inline-block; margin-top: 20px; color: #9fbca5; font-size: 12px; text-decoration-color: rgba(159, 188, 165, .4); text-underline-offset: 3px; }
     .source-link[hidden] { display: none; }
     .source-link:hover { color: #d2e8d4; }
-    .csv-tools { margin-top: 18px; }
-    .csv-button {
-      display: block;
-      width: 100%;
-      margin-top: 8px;
-      padding: 10px 12px;
-      border: 1px solid rgba(189, 211, 194, .23);
-      border-radius: 9px;
-      background: rgba(56, 80, 66, .28);
-      color: #d5e3d7;
-      cursor: pointer;
-      font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      text-align: left;
-    }
-    .csv-button:hover { background: rgba(72, 102, 83, .42); }
-    .csv-button:focus-visible { outline: 3px solid #edc876; outline-offset: 2px; }
-    .csv-button:disabled { cursor: wait; opacity: .65; }
-    .csv-button-secondary { background: transparent; }
-    .csv-button[hidden] { display: none; }
-    .csv-info { margin: 8px 0 0; color: #91a196; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
     .next-puzzle {
       display: flex;
       width: 100%;
@@ -208,7 +186,6 @@
       .puzzle-meta { margin-bottom: 13px; }
       .status-card { min-height: auto; }
       .source-link { margin-top: 12px; }
-      .csv-tools { margin-top: 12px; }
       .topbar .eyebrow { display: none; }
     }
 
@@ -236,7 +213,7 @@
       </section>
 
       <section class="side-panel" aria-labelledby="page-title">
-        <p class="eyebrow"><span id="puzzle-counter">Puzzle 01</span> <span aria-hidden="true">/</span> Tactics</p>
+        <p class="eyebrow"><span id="puzzle-counter">Puzzle 01 of 100</span> <span aria-hidden="true">/</span> Tactics</p>
         <h1 id="page-title">Find the<br>best move.</h1>
         <p class="subtitle">Find the forcing line. The best sequence begins with one precise move.</p>
         <div id="puzzle-themes" class="puzzle-meta" aria-label="Puzzle themes"></div>
@@ -247,23 +224,113 @@
         </div>
         <button id="next-puzzle" class="next-puzzle" type="button" hidden><span>Next puzzle</span><span aria-hidden="true">→</span></button>
         <a id="source-link" class="source-link" href="https://lichess.org/game/787zsVup/black#48" target="_blank" rel="noreferrer">View source game on Lichess ↗</a>
-        <div class="csv-tools">
-          <input id="csv-picker" type="file" accept=".csv,text/csv" hidden>
-          <button id="load-csv" class="csv-button" type="button">Load full Lichess CSV</button>
-          <button id="sample-puzzles" class="csv-button csv-button-secondary" type="button" hidden>Use bundled samples</button>
-          <p id="csv-info" class="csv-info" aria-live="polite">Optional: choose lichess_db_puzzle.csv to sample puzzles from the full export.</p>
-        </div>
       </section>
     </main>
   </div>
 
   <script>
-    // One sample row bundled from lichess_db_puzzle.csv (PuzzleId 00008).
-    // Lichess moves are UCI: the first move is the opponent's setup move;
-    // the player's solution begins with the second move.
+    // 100 puzzle rows sampled from lichess_db_puzzle.csv.
     const puzzleCsvRows = [
-      "00008,r6k/pp2r2p/4Rp1Q/3p4/8/1N1P2R1/PqP2bPP/7K b - - 0 24,f2g3 e6e7 b2b1 b3c1 b1c1 h6c1,1819,77,95,10446,crushing hangingPiece long middlegame,https://lichess.org/game/787zsVup/black#48,,",
-      "0000D,5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1 w - - 2 27,d3d6 f8d8 d6d8 f6d8,1433,75,96,37700,advantage endgame short,https://lichess.org/game/F8M8OS71#53,French_Defense French_Defense_Exchange_Variation,"
+      "gjWND,2k2b1r/pp3ppp/1np1p3/8/3rPQ2/PPN2PnP/1KP2q1B/R4B1R b - - 3 17,g3h1 f4c7,884,87,98,699,mate mateIn1 middlegame oneMove,https://lichess.org/game/81I71Xvj/black#34,Caro-Kann_Defense Caro-Kann_Defense_Maroczy_Variation,",
+      "tkWNI,2k5/1R1np3/3pN1p1/2rPrp2/8/8/6PP/1R4K1 b - - 14 35,c5d5 b7c7,1212,278,33,16,endgame mate mateIn1 oneMove,https://lichess.org/game/ymB5zyj7/black#70,,",
+      "IcL0Z,8/5pk1/3r2p1/7p/5R1P/5KP1/5P2/8 b - - 12 46,d6f6 f4f6 g7f6 f3f4 f6g7 f4e5,2150,76,95,1842,crushing defensiveMove endgame long rookEndgame zugzwang,https://lichess.org/game/JglaZw0d/black#92,,",
+      "vaEpK,2k5/ppp3p1/8/1q3b1p/6P1/5PK1/P1PR4/7R b - - 0 29,h5g4 h1h8 b5e8 h8e8,889,79,100,565,endgame mate mateIn2 short,https://lichess.org/game/I63hWGYp/black#58,,",
+      "0Xy6r,5bk1/6p1/4qp1p/Q7/2p5/5r1P/6P1/B1RR3K w - - 0 39,a5d5 f3f1 d1f1 e6d5,1494,77,100,188,advantage deflection middlegame short,https://lichess.org/game/Mwkeaesh#77,,",
+      "S3Etk,2r3k1/6pp/4pp2/R7/pB1PnP2/8/6PP/6K1 w - - 4 32,a5a4 c8c1 b4e1 c1e1,581,100,83,326,endgame mate mateIn2 short,https://lichess.org/game/jTWc4tav#63,,",
+      "0T3ie,3r1rk1/6p1/p3pq1p/1pp1N3/3P1n2/2P2P2/PPQ3PP/1B1R2K1 b - - 1 27,c5d4 c2h7,1078,75,100,254,mate mateIn1 middlegame oneMove,https://lichess.org/game/enFWH104/black#54,,",
+      "YgmXZ,5rk1/1p1P2pp/8/8/p5r1/P7/1P5P/2R3RK b - - 0 30,g4g1 h1g1 f8d8 c1c8 g8f8 c8d8,1652,78,92,1516,crushing endgame long master pin rookEndgame,https://lichess.org/game/cE4VfXMD/black#60,,",
+      "hK70s,rrn3k1/3q1ppp/p1P1p3/Q2p1N2/8/1P3P2/P1P3PP/R3R1K1 b - - 0 22,d7c6 a5d8 c6e8 d8e8,1020,240,0,3,kingsideAttack mate mateIn2 middlegame short,https://lichess.org/game/mST2fLBP/black#44,,",
+      "FhMry,2kq4/pp3Q1p/2p2p2/4p3/4Pn2/1P3N2/P4PPP/6K1 w - - 0 22,g2g3 d8d1 f3e1 d1e1,1255,80,84,788,endgame fork mate mateIn2 short,https://lichess.org/game/WTZRuZhK#43,,",
+      "zA6ci,6k1/1bp2pp1/3p1b1p/p3rP2/Q5P1/8/5K1P/1B3R2 w - - 2 34,f1e1 f6h4 f2f1 e5e1,1341,75,100,3381,endgame mate mateIn2 operaMate pillsburysMate short,https://lichess.org/game/Py529neH#67,,",
+      "iuk8r,2kr4/ppp1b2p/2n2np1/7b/2P1Pp2/P1q4P/1P3PPQ/R1B1KB1R w KQ - 0 18,b2c3 d8d1,1340,155,44,23,mate mateIn1 middlegame oneMove operaMate,https://lichess.org/game/75BIJEHK#35,Scandinavian_Defense Scandinavian_Defense_Mieses-Kotroc_Variation,",
+      "tCbuC,7R/5p2/6pp/8/3PK1Pk/3r3P/8/8 b - - 7 51,d3h3 h8h6 h4g4 h6h3 g4h3 d4d5,1207,84,94,594,crushing defensiveMove endgame long rookEndgame,https://lichess.org/game/KVfKJTUc/black#102,,",
+      "04HN8,7R/2rp4/2pr2B1/p3R2p/1p4pk/P7/1PP2PKP/8 b - - 0 34,d6g6 e5h5,594,83,75,68,endgame mate mateIn1 oneMove rookEndgame,https://lichess.org/game/Mhdo6mlt/black#68,,",
+      "sDYAi,r1b2rk1/1p3p2/p3p2p/2b3p1/8/P1BBP1R1/1PQK1P1P/7q b - - 1 20,h1h2 d3h7,807,77,100,329,mate mateIn1 middlegame oneMove,https://lichess.org/game/nU8qyoMb/black#40,,",
+      "603Cm,6k1/7p/6pb/1N1Pp3/4P1P1/3Q3P/5BP1/2q2n1K w - - 3 29,f2g1 h6e3 g1e3 f1e3 h1h2 c1e1,2365,97,90,31,crushing defensiveMove discoveredAttack discoveredCheck endgame long,https://lichess.org/game/lksxCmv5#57,,",
+      "UABGL,3q1rk1/4pp1p/4b1p1/1p1nN3/1Pp3P1/rN6/5PBP/1R1QR1K1 b - - 0 23,c4b3 e5c6 d8d6 g2d5 a3a6 d5e6,2054,77,87,368,advantage long middlegame,https://lichess.org/game/1JYlr5Mp/black#46,,",
+      "LB5XP,r3r1k1/pp1nppbp/q2p2P1/3P4/8/P1N1Q2P/1P1B2P1/2R2RK1 b - - 0 19,f7g6 e3e6 g8h8 e6d7,1116,107,27,25,advantage fork middlegame short,https://lichess.org/game/19UIfy7d/black#38,Modern_Defense Modern_Defense_Other_variations,",
+      "Pw0kC,6k1/5rpp/p7/2p5/1q6/1P2Q3/P4P1P/3rR1K1 w - - 0 29,e1d1 b4g4 g1f1 g4d1,1074,92,68,71,crushing endgame fork short,https://lichess.org/game/RGpR6ycH#57,,",
+      "SYgVT,8/6kp/5rp1/8/8/3QK1Q1/8/2q5 w - - 5 48,d3d2 f6e6 e3d3 c1f1 d3c2 e6c6 g3c3 c6c3,2487,111,88,221,advantage endgame exposedKing veryLong,https://lichess.org/game/tZVYKJHi#95,,",
+      "BSIlN,3r2k1/1R1nbpp1/3p3p/1Q1Pp3/4P3/B4N2/P4qPP/7K b - - 2 28,f2a2 b7d7 d8d7 b5d7 a2b1 f3g1,1393,75,69,160,advantage defensiveMove long middlegame,https://lichess.org/game/k43xg6K8/black#56,,",
+      "Y7yCl,2rqk1nr/pp3ppp/4p3/3pP3/1b6/7P/PP1N1PP1/R1BQK2R b KQk - 2 12,d8c7 d1a4 e8d8 a4b4,862,84,89,194,advantage fork middlegame short,https://lichess.org/game/HDtAWiey/black#24,French_Defense French_Defense_Advance_Variation,",
+      "e70Vt,1b6/6pk/7p/2p2Q2/8/P1B1q1PP/7K/8 b - - 3 40,h7h8 f5f8 h8h7 f8g7,1346,106,87,22,endgame fork mate mateIn2 short,https://lichess.org/game/PS4tL4ah/black#80,,",
+      "A00Co,3r4/2k5/p7/q2bQB2/5N2/7P/P5P1/7K b - - 7 37,c7c6 f4d5 d8d5 f5e4,2109,78,81,258,advantage endgame pin short,https://lichess.org/game/M4QQAreS/black#74,,",
+      "qe4GQ,2k5/1pp2p1p/1P6/4pr2/1PB5/2PP1Rrq/Q6P/5R1K b - - 0 27,g3f3 a2a8 c8d7 c4b5 d7e7 a8e8 e7f6 e8d8 f6g6 d8g8 g6h6 f1g1,2852,100,87,786,advantage defensiveMove endgame queensideAttack veryLong,https://lichess.org/game/uS6loLKi/black#54,,",
+      "I4fDD,8/6pp/N1rnp3/1p1k1p2/3Pp1PP/1P2P3/P2K1P2/2R5 b - - 0 27,c6c1 a6b4,1287,108,87,199,endgame master mate mateIn1 oneMove,https://lichess.org/game/E1hovbVy/black#54,,",
+      "xHPuu,3r2k1/6qp/1R4B1/1p6/2p2PQ1/1n6/6PP/r4R1K w - - 3 33,f1a1 g7a1 g6b1 g8h8,2053,78,90,1118,crushing defensiveMove master middlegame pin short,https://lichess.org/game/9PUYt7St#65,,",
+      "ZOgDY,8/1R3R2/2p3k1/4b3/4q1p1/3r4/3Q1P2/5K2 w - - 1 49,d2e2 e4h1,1113,77,70,96,endgame master mate mateIn1 oneMove,https://lichess.org/game/SLbrvmc8#97,,",
+      "07p04,8/8/1P1P2bp/4k1p1/6P1/4pP1P/7b/5K2 b - - 0 42,e5d4 d6d7 g6d3 f1g2 e3e2 d7d8q,1639,74,98,2426,advancedPawn advantage bishopEndgame endgame long promotion,https://lichess.org/game/EA5KmCm7/black#84,,",
+      "qAQ6T,8/8/8/3k1p1K/5P2/8/8/8 b - - 2 55,d5d4 h5g6 d4e4 g6g5,1874,74,95,1628,crushing endgame pawnEndgame short zugzwang,https://lichess.org/game/p3A0cJCM/black#110,,",
+      "9Q96B,r5k1/pp3p1p/2p3p1/3b2q1/1Q1Rr3/1P2P2P/P4PP1/2R2BK1 b - - 4 24,e4e3 b4d2 e3e5 f2f4 g5e7 f4e5,2540,80,94,929,advantage fork long middlegame,https://lichess.org/game/KOtUTpgt/black#48,,",
+      "kh0PD,6k1/p4rp1/npR5/4P3/1P3qP1/1Q5P/P5K1/8 b - - 9 39,f4f3 b3f3 f7f3 g2f3,713,87,99,668,crushing endgame short,https://lichess.org/game/aSyXEKbD/black#78,,",
+      "AEYcQ,4rk2/1R3p2/p1p5/2Pq4/3b2Nn/5P1P/6PK/2Q5 b - - 2 35,d4c5 c1h6 f8g8 g4f6,1471,75,89,669,fork mate mateIn2 middlegame short,https://lichess.org/game/4fpEiu8r/black#70,,",
+      "0dbbH,2r2rk1/pp3ppp/4p3/2qp4/N4P2/1P5Q/P1Pn1RPP/R5K1 b - - 4 18,c5d4 c2c3 d4f6 f2d2 b7b5 a4b2,2022,76,93,2479,advantage defensiveMove long middlegame,https://lichess.org/game/AJA88mD2/black#36,Caro-Kann_Defense Caro-Kann_Defense_Exchange_Variation,",
+      "gKNGQ,rR2r1k1/2P1bppp/3p1n2/1Q6/3q1B2/p5P1/5P1P/5BK1 b - - 1 29,a3a2 b5e8 f6e8 b8a8,2405,94,88,261,advantage middlegame pin short,https://lichess.org/game/PCFaC1Fn/black#58,,",
+      "yQSq6,3r2k1/pp2bpp1/3Np2p/4P3/q7/8/P4RPP/2B1Q2K w - - 2 32,d6f7 d8d1 f2f1 d1e1,1157,78,93,1043,crushing middlegame pin short,https://lichess.org/game/S8KbjtnD#63,,",
+      "dEjnl,r7/6p1/pp1kp1B1/2p2Pq1/3P2p1/2P5/PP5Q/1K5b b - - 1 29,d6e7 h2c7 e7f8 c7f7,1142,76,100,277,endgame mate mateIn2 short,https://lichess.org/game/SU1yIgKt/black#58,,",
+      "AdtTE,2r1k2r/1p3pp1/p2qpnp1/3p4/8/P1NPP2P/1P1KQPP1/2R4R b k - 3 16,d5d4 c3b5 f6e4 d3e4 d4e3 d2e3,2068,77,92,10869,advantage long middlegame,https://lichess.org/game/pexXgB5V/black#32,Rapport-Jobava_System Rapport-Jobava_System_Other_variations,",
+      "TAPeb,r2q1k2/1pp3Np/p2p4/3PN3/6p1/1P6/P4PPP/Q5K1 b - - 0 23,d6e5 g7e6 f8f7 e6d8,939,105,94,1210,crushing endgame fork short,https://lichess.org/game/0IPHX42d/black#46,,",
+      "QJnyp,3r4/3Pk3/5pp1/2R1p1p1/2P1P3/p6P/5KP1/8 b - - 0 46,d8a8 c5c8 e7d7 c8a8,1263,75,78,138,crushing endgame rookEndgame short,https://lichess.org/game/QGpWAJvX/black#92,,",
+      "bVFaH,6rk/1pp2p1p/p1np1b1Q/5q2/4rP2/1PP5/P2B2RP/6RK b - - 7 26,g8g2 h6f8 g2g8 f8g8,1240,78,93,1173,kingsideAttack mate mateIn2 middlegame short,https://lichess.org/game/l2DBWlK9/black#52,,",
+      "AjCKq,8/1kp3RR/p3p3/3p1pPQ/1pnP1P2/n1K1P3/1r6/8 w - - 0 51,c3d3 b2d2,987,80,85,110,endgame hookMate mate mateIn1 oneMove,https://lichess.org/game/QUitlWqY#101,,",
+      "fFmbp,r4rk1/q2b1ppp/p7/2RP4/8/5N2/P1Q3PP/1R4K1 w - - 5 24,g1h1 d7f5 c2f5 a7c5 f3g5 g7g6 f5h3 h7h5,1882,75,71,120,advantage defensiveMove deflection middlegame veryLong,https://lichess.org/game/gbiOyqq8#47,,",
+      "A1q3h,3r1bk1/5ppp/p2P4/1p1p4/8/P3R1BP/2r2PPK/4R3 b - - 2 28,f7f6 e3e8 d8e8 e1e8,1076,76,89,126,advantage endgame short,https://lichess.org/game/MZh4L1r8/black#56,,",
+      "GoYKt,1Q6/1p3ppk/2b1qn1p/3pB3/8/P5PP/1P3PB1/6K1 w - - 5 25,g2f1 f6d7 f1d3 f7f5 b8d6 e6e5 d6e5 d7e5,1855,74,90,453,advantage defensiveMove endgame veryLong,https://lichess.org/game/MNJbK76W#49,,",
+      "rPp5L,8/1p4k1/2p5/8/2P2bpP/5pN1/PP2rP2/3R2K1 b - - 1 39,e2b2 g3h5 g7g6 h5f4,1687,75,91,721,advantage endgame fork master short,https://lichess.org/game/VMVHRi7z/black#78,,",
+      "Dr1eR,r1bqkb1r/p1p2ppp/2P5/3np1N1/2p5/2N2Q2/PPPP1PPP/R1B1K2R b KQkq - 2 8,d5c3 f3f7,513,92,100,330,attackingF2F7 mate mateIn1 oneMove opening,https://lichess.org/game/hPyFgGRN/black#16,Italian_Game Italian_Game_Two_Knights_Defense,",
+      "zT7kG,8/4R3/ppkq1r2/5p2/PpP3p1/3PQ1P1/7P/6K1 b - - 4 40,b4b3 d3d4 d6a3 d4d5 c6d6 e3e5,1958,95,100,34,crushing endgame long quietMove,https://lichess.org/game/EpLrXTxM/black#80,,",
+      "eK9BL,8/1Q1k1p2/p2p1b2/4p3/3qP3/2N2P2/b1P5/K7 b - - 1 32,d7e6 b7c8 e6e7 a1a2 d4c3 c8c3,1864,74,95,4420,crushing endgame long master,https://lichess.org/game/kgkzALHU/black#64,,",
+      "lPEl6,6k1/p4pp1/1p5P/3p4/3B1n2/P2P4/1P4r1/2R4K b - - 1 31,g7h6 c1c8 g8h7 c8h8 h7g6 h8g8 g6f5 g8g2,1042,76,95,265,advantage endgame veryLong,https://lichess.org/game/fRto7EtE/black#62,,",
+      "bNjYo,8/5pk1/1R3Rpp/p3N3/8/6P1/2r4r/6K1 b - - 1 43,h2g2 g1f1 c2f2 f6f2 g2f2 f1f2,1393,79,92,5148,crushing endgame long,https://lichess.org/game/DKK37iVN/black#86,,",
+      "HcLHm,8/8/kq1p4/2pPp3/Q5Pp/4b3/4K1P1/8 b - - 5 56,b6a5 a4a5 a6a5 e2e3 c5c4 g4g5 h4h3 g2h3,1740,81,89,34,crushing endgame quietMove veryLong,https://lichess.org/game/qLlww1ns/black#112,,",
+      "xwzYZ,r3k1nr/pbpp1ppp/1pn1pq2/1Nb5/2B1P3/6QN/PPPP1PPP/R1B1K2R b KQkq - 7 7,e8c8 g3c7,846,99,97,1074,mate mateIn1 oneMove opening queensideAttack,https://lichess.org/game/RYOfL8p8/black#14,Owen_Defense Owen_Defense_Other_variations,",
+      "5eGUc,3rr1k1/1pR2ppp/8/pN6/Pn2p3/1Q2P3/1P1q1PPP/2R3K1 b - - 10 24,b4d3 b3f7 g8h8 f7g7,969,82,80,55,kingsideAttack mate mateIn2 middlegame short,https://lichess.org/game/RV1GOVyV/black#48,,",
+      "Ozqpc,k3r3/p5Q1/2n1q3/1p1r1p1p/8/1PPpB2P/P2N1P2/3R1RK1 w - - 0 29,g7g3 e8g8 e3g5 f5f4,1386,78,94,7465,advantage middlegame pin short,https://lichess.org/game/X4SyRvYC#57,,",
+      "lWucA,r1bq1rk1/3pb1pp/p3pp2/1p4BQ/4PP1P/2NR4/PP4P1/1K5R b - - 1 16,f6g5 h4g5 h7h6 g5h6 d8e8 h6g7,1952,75,95,3024,advancedPawn advantage long middlegame,https://lichess.org/game/Rlldj5Vt/black#32,Sicilian_Defense Sicilian_Defense_Smith-Morra_Gambit_Accepted,",
+      "oUUUL,8/8/1p6/1Pp1k1p1/2P3Pp/4K2P/8/8 b - - 3 51,e5e6 e3e4 e6d6 e4f5,850,132,83,25,crushing endgame pawnEndgame short zugzwang,https://lichess.org/game/76TF06lV/black#102,,",
+      "zCetZ,4N3/5Qpk/4p2p/3b4/1P1qp3/3r4/6PP/5R1K b - - 3 32,d3d1 e8f6 d4f6 f7f6 g7f6 f1d1,1515,78,93,915,advantage endgame long pin,https://lichess.org/game/twR4Umbe/black#64,,",
+      "JwnMf,6k1/5pp1/7p/1p6/1P6/6KP/5PP1/8 b - - 1 39,g8f8 g3f4 f8e7 f4e5,1322,93,88,90,advantage defensiveMove endgame pawnEndgame short,https://lichess.org/game/5W1rg512/black#78,,",
+      "Ag5Oh,r1bqkb1r/pp2pppp/2n5/1B6/3N4/2n5/PPP2PPP/R1BQK2R w KQkq - 0 8,d4c6 d8d1,867,81,89,398,mate mateIn1 oneMove opening,https://lichess.org/game/UOgWzgJn#15,,",
+      "PZ3Kb,5r2/1R4p1/p5kp/1p1Rb2N/4p1P1/8/r4P2/6K1 b - - 2 41,e5f6 d5f5 f8g8 h5f4 g6h7 f5f6,2674,111,89,441,advantage deflection endgame long pin,https://lichess.org/game/slrdcBi1/black#82,,",
+      "wirDl,8/5ppk/3Q3p/4P3/P1qN4/2n4P/p5P1/5RK1 w - - 3 33,a4a5 c4f1 g1f1 a2a1q f1f2 c3e4,2379,94,90,5838,advancedPawn attraction crushing endgame long promotion,https://lichess.org/game/AKOfauB8#65,,",
+      "skjIS,2b1r1k1/5ppp/8/3Q4/5q2/P7/2P3PP/5R1K w - - 0 23,f1f4 e8e1 f4f1 e1f1,1028,113,88,24,backRankMate endgame mate mateIn2 short,https://lichess.org/game/EVSG7kAd#45,,",
+      "mGPxQ,1r4rk/p2b1p1p/2p2p2/2Np1P2/3Q4/3B4/q1P3PP/5R1K b - - 6 22,d7e8 d4f6 g8g7 f6e7,2621,94,100,34,crushing kingsideAttack middlegame short,https://lichess.org/game/CWKJdhAr/black#44,,",
+      "7dVMp,4r1k1/6p1/4q2b/7P/1pr1PP2/1N4P1/1P2Q3/1K2R1R1 w - - 0 43,e4e5 e6f5 b1a2 e8a8,1102,85,75,185,crushing middlegame short,https://lichess.org/game/jMcy6Vb9#85,,",
+      "ohSAZ,r1b2rk1/p2n1ppp/1q2p3/2bpP3/5BQ1/1P3N2/P4PPP/RN3RK1 b - - 0 14,c5d4 f4h6 d4e5 f3e5,1645,74,86,115,crushing opening pin short,https://lichess.org/game/sOpELXLX/black#28,Sicilian_Defense Sicilian_Defense_Old_Sicilian,",
+      "aMbEf,r2qkb1r/5ppp/2pp1n2/pn2p2b/B1P1P3/5N1P/1P1P1PP1/RNBQR1K1 b kq - 0 13,b5d4 g2g4 h5g4 h3g4,2226,86,90,2708,advantage middlegame short,https://lichess.org/game/nCtP5y3j/black#26,Ruy_Lopez Ruy_Lopez_Steinitz_Defense,",
+      "i7ML0,2k4r/8/R4p2/Pp3n2/3P4/2P4p/8/2K5 b - - 0 38,h3h2 a6a8 c8b7 a8h8 h2h1q h8h1,1275,75,94,748,crushing endgame long skewer,https://lichess.org/game/vQWcwMtE/black#76,,",
+      "2Ew68,3r1r2/pp2Npkp/2p2np1/3PQ3/4R3/8/q4PPP/5BK1 b - - 0 26,c6d5 e4f4 d8d6 e5d6,2044,80,86,47,crushing master middlegame short,https://lichess.org/game/nZQSoTKb/black#52,,",
+      "eGLax,3b4/3Pk2p/p5p1/PP2p3/2K1P3/5P2/6P1/8 b - - 0 41,d8a5 b5a6 a5b6 c4b5 b6a7 b5c6 e7d8 f3f4 e5f4 e4e5 g6g5 e5e6 g5g4 e6e7 d8e7 c6c7,2683,86,80,116,advancedPawn bishopEndgame crushing defensiveMove endgame exposedKing quietMove veryLong,https://lichess.org/game/OCvuE5nz/black#82,,",
+      "KyZJr,3rk2r/1p1qnppp/p3p3/4P3/1bNp4/3Q1N2/P4PPP/1R3RK1 b k - 1 17,b4c3 c4d6 d7d6 e5d6,1235,75,93,179,advantage middlegame short,https://lichess.org/game/47XVK6Qv/black#34,Caro-Kann_Defense Caro-Kann_Defense_Advance_Variation,",
+      "AZCPe,1r4k1/2b1qpp1/4p2p/p1P5/2QPn3/Pr3N1P/1P3PP1/1RBR2K1 w - - 7 27,f3e5 e4f2 g1f2 e7h4 f2f1 c7e5,2776,117,89,857,advantage attraction kingsideAttack long middlegame sacrifice,https://lichess.org/game/Sjz6Za1z#53,,",
+      "INkqC,8/8/1R1B4/1nR5/3pP3/3r1P2/p2k2K1/8 w - - 4 60,b6a6 d3a3 a6a3 b5a3,1932,77,92,1016,advantage endgame short,https://lichess.org/game/AM8tBD60#119,,",
+      "WK7Bu,r3kb1r/ppp2ppp/5B2/3p4/1q6/1PP1Pb2/P4PPP/R3KBNR w KQkq - 0 11,c3b4 f8b4 f6c3 b4c3,767,108,93,1124,bodenMate mate mateIn2 middlegame short,https://lichess.org/game/VmCbLnHM#21,Englund_Gambit Englund_Gambit_Other_variations,",
+      "s52F8,6r1/p6p/4kr2/3R4/2P1p3/2N2p1K/PP3P2/1B6 w - - 10 38,c3e4 f6h6 d5h5 h6h5,1097,111,81,14,endgame mate mateIn2 short,https://lichess.org/game/H6RMwDMt#75,,",
+      "5zZYw,6k1/3n2pp/1p1Prp2/p1p1P3/P1b3P1/5N1P/1B5K/4R3 b - - 0 32,d7e5 b2e5 f6e5 e1d1,2377,92,85,34,advantage defensiveMove endgame short,https://lichess.org/game/wppbiQU1/black#64,,",
+      "IyoOY,1r1r2k1/1p3pbp/p1n1p1p1/4P3/q2P4/3RBB1P/PQ3PP1/3R2K1 b - - 1 19,c6b4 d3a3 a4d1 f3d1,1379,79,85,70,crushing middlegame short,https://lichess.org/game/NJB10jLy/black#38,Grunfeld_Defense Grunfeld_Defense_Exchange_Variation,",
+      "KTSyM,r1b1k2r/1p1n1ppp/2p5/2Ppp1q1/1B1P4/P4PP1/4P3/R2QKBNR w KQkq - 0 16,b4d2 g5g3,803,79,87,299,mate mateIn1 oneMove opening,https://lichess.org/game/Hk1sOfKf#31,Nimzo-Indian_Defense Nimzo-Indian_Defense_Other_variations,",
+      "z7KMi,6k1/2Q2pp1/7p/1P2P3/5q2/7P/1r4P1/6RK b - - 0 41,b2b5 c7d8 g8h7 d8d3,1499,76,94,3114,crushing endgame short,https://lichess.org/game/Cczrc3Lf/black#82,,",
+      "B7jtY,3q2k1/3n1p1p/Q5p1/2bp4/6n1/2P2N2/P5PP/1B1R3K w - - 1 25,g2g3 g4f2 h1g2 f2d1,677,88,94,474,advantage fork master middlegame short,https://lichess.org/game/Kz5K2zik#49,,",
+      "uY6o6,r2q1rk1/pb1p2b1/1p4Qp/2pP4/1n2N1N1/8/PP3PPP/R3R1K1 b - - 5 18,b4d5 g4h6 g8h8 e4g5 d8g5 g6g5,2165,95,68,34,crushing kingsideAttack long middlegame pin quietMove,https://lichess.org/game/NIpJ3856/black#36,Horwitz_Defense Horwitz_Defense_Other_variations,",
+      "ItKt9,6k1/5ppp/2N5/p2r4/8/P6P/6PK/8 b - - 1 35,a5a4 c6e7 g8f8 e7d5,683,97,72,175,advantage endgame fork short,https://lichess.org/game/5vNmxDLG/black#70,,",
+      "cGQUb,8/8/2k5/p2p2pp/Pp1K4/1P3PPP/8/8 w - - 5 37,h3h4 g5h4 g3h4 c6d6 f3f4 d6e6,955,78,100,452,crushing defensiveMove endgame long pawnEndgame,https://lichess.org/game/OwDaz0xy#73,,",
+      "1L0EY,4r3/p1q2k1p/1p1p1rp1/n2R4/2p2P2/2QN2P1/P6P/3R3K b - - 2 28,e8e3 d3e5 d6e5 c3e3,1474,125,83,32,crushing discoveredAttack middlegame short,https://lichess.org/game/aTzVmIxu/black#56,,",
+      "LTC2E,R3r2k/3q2p1/1p1p2bp/1PpQ4/2P1P3/5P2/3N2PP/6K1 w - - 0 31,d5c6 d7c6 b5c6 e8a8,990,81,92,2362,advantage capturingDefender endgame short,https://lichess.org/game/luGMlqWc#61,,",
+      "Zl4ta,5r2/R5p1/3pk2p/1P1Np3/4P3/8/4K1PP/2r5 b - - 2 37,f8f1 a7e7,966,83,100,58,endgame hookMate mate mateIn1 oneMove,https://lichess.org/game/vM7L25kE/black#74,,",
+      "e8JKO,2Q5/6pp/2R5/k3p3/3q4/P7/5PPP/1r4K1 w - - 5 37,c6c1 d4d1 c1d1 b1d1,1263,80,88,154,backRankMate endgame mate mateIn2 sacrifice short xRayAttack,https://lichess.org/game/fy0Ql8HL#73,,",
+      "9bqTu,rnbq1rk1/pp3ppp/2pb1p2/8/4Q3/3B1N2/PPP2PPP/R1B1R1K1 b - - 9 11,b8d7 e4h7,540,92,100,202,kingsideAttack mate mateIn1 oneMove opening,https://lichess.org/game/VoVKFMqm/black#22,Caro-Kann_Defense Caro-Kann_Defense_Tartakower_Variation,",
+      "kmLnH,4r1k1/1R3pp1/5r1p/8/3P4/2N1Pq2/3Q1P1K/6R1 w - - 2 31,b7b2 f3h5 h2g2 f6g6 g2f1 h5h3,1470,85,68,65,advantage exposedKing long master middlegame,https://lichess.org/game/j9YdRp0M#61,,",
+      "fwnw2,8/p7/2p3p1/1kN2p1p/1P1Kn2P/P5P1/8/8 w - - 1 41,c5e4 f5e4 d4e4 b5a4,1560,75,85,193,crushing endgame short,https://lichess.org/game/AmZww4pg#81,,",
+      "HHK3J,2r5/p2qpk1p/5ppB/1N1P1b2/8/1P2QP2/r5PP/4R1K1 b - - 0 28,d7b5 e3e7 f7g8 e7g7,1203,76,82,144,mate mateIn2 middlegame short,https://lichess.org/game/EukrjeVs/black#56,,",
+      "UfaS9,3r4/2pp4/2b5/1p4k1/5p1p/1PNN3r/1PP2P2/R3RK2 w - - 2 33,c3e4 c6e4 e1e4 h3h1 f1g2 h1a1,1219,77,93,2652,advantage long middlegame skewer,https://lichess.org/game/BThP7j3b#65,,",
+      "WsJT3,1kb3r1/p4r2/1p2p2Q/1q1pPp2/3P1N2/1P4P1/5P2/R4RK1 w - - 0 30,f4e6 b5c6 f1c1 c6e6 h6e6 c8e6,1941,74,94,1483,advantage long master middlegame,https://lichess.org/game/foNU6FaA#59,,",
+      "DIafB,6k1/p6p/4p1p1/4q3/P7/5P2/1r4PP/4Q2K w - - 0 31,e1e5 b2b1 e5e1 b1e1,655,106,63,66,backRankMate endgame mate mateIn2 queenRookEndgame short,https://lichess.org/game/fXTSDKgv#61,,",
+      "xvCFR,r4r2/5pk1/6p1/2q1P3/2pp2NQ/7P/6P1/5R1K b - - 1 36,f8h8 h4f6 g7g8 f6f7,1474,76,81,281,endgame mate mateIn2 short,https://lichess.org/game/ZqxmbPRO/black#72,,",
+      "JUkEA,3r2k1/5ppp/5r2/2p5/6P1/8/1P2nPP1/R3NRK1 w - - 1 24,g1h2 f6h6,806,79,100,1157,anastasiaMate endgame master mate mateIn1 oneMove,https://lichess.org/game/Cg3PR1Ri#47,,",
+      "LxkLK,1k5r/pppr1ppp/2n1pn2/5q2/1PBb4/P1NPB2P/2PQ1PP1/1R3RK1 w - - 5 15,c4b5 d4c3 d2c3 f5b5,1655,75,86,135,advantage capturingDefender middlegame short,https://lichess.org/game/C0ww2ZpO#29,Scandinavian_Defense Scandinavian_Defense_Main_Line,",
+      "euiKn,8/3B1ppp/p3p3/8/PKpk2P1/7P/5P2/8 w - - 1 40,d7c6 c4c3 b4a3 d4d3,1949,81,76,54,bishopEndgame crushing defensiveMove endgame short,https://lichess.org/game/0fd1pQC0#79,,",
+      "dRldi,6k1/6pp/6n1/2R5/p2P4/1bP3P1/rr6/2K2R2 b - - 5 43,b2g2 c5c8 g6f8 f1f8,824,79,91,94,endgame mate mateIn2 short,https://lichess.org/game/tQ9OKeRi/black#86,,",
+      "49pSh,1r5k/8/p1q4p/1Pp1p3/2Pb1p2/1P3P1P/3RQNP1/5K2 b - - 0 36,a6b5 d2d4 e5d4 e2e5 h8h7 e5b8,1392,82,93,3376,advantage endgame exposedKing fork long sacrifice,https://lichess.org/game/7p1vYHgY/black#72,,"
     ];
 
     function parseCsvLine(line) {
@@ -309,6 +376,14 @@
       if (parsedUrl.hostname !== "lichess.org") throw new Error(`Puzzle ${id} has an invalid source URL.`);
       return { id, fen, moves, rating: Number(rating), themes: themesText.trim().split(/\s+/).filter(Boolean), gameUrl };
     }
+    function shufflePuzzles(puzzleSet) {
+      const shuffled = [...puzzleSet];
+      for (let index = shuffled.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+      }
+      return shuffled;
+    }
 
     const glyphs = {
       K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
@@ -327,17 +402,9 @@
     const puzzleThemes = document.getElementById("puzzle-themes");
     const nextPuzzleButton = document.getElementById("next-puzzle");
     const sourceLink = document.getElementById("source-link");
-    const csvPicker = document.getElementById("csv-picker");
-    const loadCsvButton = document.getElementById("load-csv");
-    const samplePuzzlesButton = document.getElementById("sample-puzzles");
-    const csvInfo = document.getElementById("csv-info");
-    let bundledPuzzles = [];
     let puzzles = [];
     let puzzleIndex = 0;
     let puzzle = null;
-    let csvWorker = null;
-    let csvWorkerUrl = null;
-    let usingFullCsv = false;
     let playerColor = "w";
     let board = {};
     let selectedSquare = null;
@@ -347,29 +414,12 @@
     let lastMove = null;
 
     try {
-      bundledPuzzles = puzzleCsvRows.map(parsePuzzleRow);
-      if (bundledPuzzles.length < 2) throw new Error("At least two puzzle rows are needed for this set.");
-      puzzles = bundledPuzzles;
+      puzzles = shufflePuzzles(puzzleCsvRows.map(parsePuzzleRow));
+      if (puzzles.length !== 100) throw new Error("The bundled puzzle set must contain exactly 100 puzzles.");
       loadPuzzle(0);
     } catch (error) {
       showDataError(error);
     }
-
-    loadCsvButton.addEventListener("click", () => csvPicker.click());
-    csvPicker.addEventListener("change", () => {
-      const file = csvPicker.files && csvPicker.files[0];
-      csvPicker.value = "";
-      if (file) loadFullCsv(file);
-    });
-    samplePuzzlesButton.addEventListener("click", () => {
-      stopCsvWorker();
-      puzzles = bundledPuzzles;
-      usingFullCsv = false;
-      csvInfo.textContent = "Using the bundled two-puzzle sample.";
-      samplePuzzlesButton.hidden = true;
-      loadCsvButton.disabled = false;
-      loadPuzzle(0);
-    });
 
     nextPuzzleButton.addEventListener("click", () => {
       const nextIndex = (puzzleIndex + 1) % puzzles.length;
@@ -379,193 +429,6 @@
         showDataError(error);
       }
     });
-
-    function loadFullCsv(file) {
-      if (typeof Worker === "undefined") {
-        showCsvLoadError("This browser does not support background workers, so the full export was not loaded.");
-        return;
-      }
-      stopCsvWorker();
-      loadCsvButton.disabled = true;
-      csvInfo.textContent = `Checking ${file.name} and sampling puzzle rows...`;
-      setStatus("Loading CSV sample", "The large file is being sampled in the background. The board will stay responsive.", "↗", "neutral");
-
-      const workerSource = String.raw`
-        const expectedHeader = ["PuzzleId", "FEN", "Moves", "Rating", "RatingDeviation", "Popularity", "NbPlays", "Themes", "GameUrl", "OpeningTags", "DailyDate"];
-
-        function parseCsvLine(line) {
-          const fields = [];
-          let field = "";
-          let quoted = false;
-          for (let index = 0; index < line.length; index += 1) {
-            const character = line[index];
-            if (character === '"') {
-              if (quoted && line[index + 1] === '"') {
-                field += '"';
-                index += 1;
-              } else {
-                quoted = !quoted;
-              }
-            } else if (character === "," && !quoted) {
-              fields.push(field);
-              field = "";
-            } else {
-              field += character;
-            }
-          }
-          if (quoted) return null;
-          fields.push(field);
-          return fields;
-        }
-
-        function decodeParts(parts, length) {
-          const bytes = new Uint8Array(length);
-          let offset = 0;
-          for (const part of parts) {
-            bytes.set(part, offset);
-            offset += part.length;
-          }
-          return new TextDecoder("utf-8").decode(bytes).replace(/\r$/, "");
-        }
-
-        async function lineAt(file, offset) {
-          let start = offset;
-          if (offset > 0) {
-            const previous = new Uint8Array(await file.slice(offset - 1, offset).arrayBuffer());
-            if (previous[0] !== 10) {
-              let cursor = offset;
-              let found = false;
-              while (cursor < file.size && cursor - offset < 131072) {
-                const chunk = new Uint8Array(await file.slice(cursor, Math.min(cursor + 16384, file.size)).arrayBuffer());
-                const newline = chunk.indexOf(10);
-                if (newline >= 0) {
-                  start = cursor + newline + 1;
-                  found = true;
-                  break;
-                }
-                cursor += chunk.length;
-              }
-              if (!found) return "";
-            }
-          }
-
-          const parts = [];
-          let length = 0;
-          let cursor = start;
-          while (cursor < file.size && length < 65536) {
-            const chunk = new Uint8Array(await file.slice(cursor, Math.min(cursor + 16384, file.size)).arrayBuffer());
-            const newline = chunk.indexOf(10);
-            if (newline >= 0) {
-              parts.push(chunk.subarray(0, newline));
-              length += newline;
-              return decodeParts(parts, length);
-            }
-            parts.push(chunk);
-            length += chunk.length;
-            cursor += chunk.length;
-          }
-          if (cursor >= file.size) return decodeParts(parts, length);
-          return "";
-        }
-
-        self.onmessage = async function(event) {
-          const file = event.data.file;
-          const target = event.data.target;
-          try {
-            const headerLine = await lineAt(file, 0);
-            const headers = parseCsvLine(headerLine.replace(/^\uFEFF/, ""));
-            if (!headers || headers.map((value) => value.trim()).join(",") !== expectedHeader.join(",")) {
-              throw new Error("The selected file does not have the expected Lichess puzzle CSV header.");
-            }
-            const rows = [];
-            const seen = new Set();
-            const attemptsLimit = target * 30;
-            const available = Math.max(1, file.size - headerLine.length - 1);
-            for (let attempt = 0; attempt < attemptsLimit && rows.length < target; attempt += 1) {
-              const offset = Math.floor(headerLine.length + Math.random() * available);
-              const line = await lineAt(file, offset);
-              if (!line) continue;
-              const fields = parseCsvLine(line);
-              if (!fields || fields.length !== 11) continue;
-              const id = fields[0].trim();
-              const fen = fields[1].trim().split(/\s+/);
-              const moves = fields[2].trim().split(/\s+/);
-              if (!id || seen.has(id) || fen.length !== 6 || !/^[wb]$/.test(fen[1]) || moves.length < 2) continue;
-              if (moves.some((move) => !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move))) continue;
-              if (!/^https:\/\/lichess\.org\//.test(fields[8])) continue;
-              seen.add(id);
-              rows.push(line);
-              if (rows.length % 3 === 0) self.postMessage({ type: "progress", found: rows.length, target: target });
-            }
-            if (rows.length < 2) throw new Error("Could not find at least two valid puzzle rows. Check that the full CSV export is selected.");
-            self.postMessage({ type: "complete", rows: rows });
-          } catch (error) {
-            self.postMessage({ type: "error", message: error && error.message ? error.message : "The CSV could not be read." });
-          }
-        };
-      `;
-
-      try {
-        const workerBlob = new Blob([workerSource], { type: "text/javascript" });
-        csvWorkerUrl = URL.createObjectURL(workerBlob);
-        csvWorker = new Worker(csvWorkerUrl);
-      } catch (error) {
-        showCsvLoadError("The browser could not start the CSV reader. Try a current browser and select the export again.");
-        return;
-      }
-
-      csvWorker.onmessage = (event) => {
-        const message = event.data;
-        if (message.type === "progress") {
-          csvInfo.textContent = `Sampling the export: ${message.found} of ${message.target} puzzles found...`;
-          return;
-        }
-        if (message.type === "error") {
-          showCsvLoadError(message.message);
-          return;
-        }
-        if (message.type === "complete") {
-          try {
-            const sampledPuzzles = [];
-            message.rows.forEach((row) => {
-              try { sampledPuzzles.push(parsePuzzleRow(row)); } catch { /* Skip malformed rows in the sample. */ }
-            });
-            if (sampledPuzzles.length < 2) throw new Error("The CSV sample did not contain at least two usable puzzles.");
-            puzzles = sampledPuzzles;
-            usingFullCsv = true;
-            samplePuzzlesButton.hidden = false;
-            csvInfo.textContent = `Loaded ${sampledPuzzles.length} sampled puzzles from ${file.name}.`;
-            loadPuzzle(0);
-            setStatus("CSV sample ready", `Choose moves from the sampled puzzles in ${file.name}.`, "✓", "neutral");
-          } catch (error) {
-            showCsvLoadError(error.message || "The sampled puzzle rows could not be parsed.");
-          }
-          loadCsvButton.disabled = false;
-          stopCsvWorker();
-        }
-      };
-      csvWorker.onerror = () => showCsvLoadError("The browser encountered a problem while sampling the CSV.");
-      csvWorker.postMessage({ file: file, target: 12 });
-    }
-
-    function showCsvLoadError(message) {
-      loadCsvButton.disabled = false;
-      samplePuzzlesButton.hidden = !usingFullCsv;
-      csvInfo.textContent = `CSV not loaded: ${message}`;
-      setStatus("Could not load CSV", message, "!", "wrong");
-      stopCsvWorker();
-    }
-
-    function stopCsvWorker() {
-      if (csvWorker) {
-        csvWorker.terminate();
-        csvWorker = null;
-      }
-      if (csvWorkerUrl) {
-        URL.revokeObjectURL(csvWorkerUrl);
-        csvWorkerUrl = null;
-      }
-    }
 
     function readFen(fen) {
       const rows = fen.split(/\s+/)[0].split("/");
@@ -590,7 +453,7 @@
 
     function loadPuzzle(index) {
       const candidate = puzzles[index];
-      if (!candidate) throw new Error("That puzzle could not be found in the bundled set.");
+      if (!candidate) throw new Error("That puzzle could not be found in the 100-puzzle set.");
       const nextBoard = readFen(candidate.fen);
       if (!applyUciMove(nextBoard, candidate.moves[0])) {
         throw new Error(`Puzzle ${candidate.id} has a setup move that cannot be applied.`);
@@ -606,7 +469,7 @@
       nextPlayerMoveIndex = 1;
       lastMove = { from: candidate.moves[0].slice(0, 2), to: candidate.moves[0].slice(2, 4) };
 
-      puzzleCounter.textContent = `Puzzle ${String(index + 1).padStart(2, "0")}`;
+      puzzleCounter.textContent = `Puzzle ${String(index + 1).padStart(2, "0")} of ${puzzles.length}`;
       puzzleIdLabel.textContent = `PUZZLE ${candidate.id}`;
       document.title = `Chess Tactics - Puzzle ${candidate.id}`;
       sourceLink.href = candidate.gameUrl;

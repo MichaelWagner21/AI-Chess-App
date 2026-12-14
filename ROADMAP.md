@@ -33,14 +33,14 @@ Each milestone ends with a working version that can be opened in a browser and t
 - [x] Show useful feedback if puzzle data cannot be read or is malformed.
 - [x] Verify that several puzzles can be completed in sequence in a browser.
 
-## Milestone 4 - Use the full puzzle export
+## Milestone 4 - Play a bundled 100-puzzle set
 
-**Browser result:** Open the app with the full `lichess_db_puzzle.csv` export available and play puzzles selected from it.
+**Browser result:** Open the app and solve puzzles from a bundled 100-puzzle set in a randomized order.
 
-- [x] Let the player select the local CSV file in the browser.
-- [x] Sample rows from the large export in a Web Worker using file slices so the browser stays responsive.
-- [x] Load sampled puzzles into the existing solve, retry, and next-puzzle flow.
-- [ ] Verify the full-data workflow in a browser with the actual export.
+- [x] Sample 100 valid puzzle rows from the local Lichess export and bundle them in the app.
+- [x] Shuffle the bundled puzzles on each app start and advance through the set with the existing next-puzzle action.
+- [x] Remove the full CSV import controls while keeping the existing solve and retry behavior.
+- [ ] Verify the 100-puzzle flow in a browser.
 
 ## CSV details to account for
 
