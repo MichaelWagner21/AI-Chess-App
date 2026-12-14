@@ -148,6 +148,11 @@
     .status-card.is-wrong .status-icon { background: #613f38; color: #ffd4c9; }
     .status-card.is-solved { border-color: rgba(149, 210, 163, .42); background: rgba(37, 67, 48, .6); }
     .status-card.is-solved .status-icon { background: #3e7650; color: #effff0; }
+    .streak-card { margin-top: 14px; padding: 15px 17px; border: 1px solid rgba(206, 222, 207, .14); border-radius: 13px; background: rgba(35, 48, 42, .5); }
+    .streak-heading { margin: 0 0 10px; color: #a9c8af; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .streak-values { display: flex; gap: 24px; }
+    .streak-value { margin: 0; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .streak-label { margin: 2px 0 0; color: #9eafa4; font-size: 11px; }
     .source-link { display: inline-block; margin-top: 20px; color: #9fbca5; font-size: 12px; text-decoration-color: rgba(159, 188, 165, .4); text-underline-offset: 3px; }
     .source-link[hidden] { display: none; }
     .source-link:hover { color: #d2e8d4; }
@@ -222,6 +227,13 @@
           <div class="status-row"><span id="status-icon" class="status-icon" aria-hidden="true">↗</span><span id="status-title">Your move</span></div>
           <p id="status-detail">Select a white piece, then choose its destination. You can also drag it.</p>
         </div>
+        <section class="streak-card" aria-label="Puzzle streak">
+          <p class="streak-heading">Clean streak</p>
+          <div class="streak-values">
+            <div><p id="current-streak" class="streak-value">0</p><p class="streak-label">current</p></div>
+            <div><p id="best-streak" class="streak-value">0</p><p class="streak-label">personal best</p></div>
+          </div>
+        </section>
         <button id="next-puzzle" class="next-puzzle" type="button" hidden><span>Next puzzle</span><span aria-hidden="true">→</span></button>
         <a id="source-link" class="source-link" href="https://lichess.org/game/787zsVup/black#48" target="_blank" rel="noreferrer">View source game on Lichess ↗</a>
       </section>
@@ -402,6 +414,12 @@
     const puzzleThemes = document.getElementById("puzzle-themes");
     const nextPuzzleButton = document.getElementById("next-puzzle");
     const sourceLink = document.getElementById("source-link");
+    const currentStreakLabel = document.getElementById("current-streak");
+    const bestStreakLabel = document.getElementById("best-streak");
+    const STREAK_STORAGE_KEY = "tactic-room-streak-v1";
+    let cleanStreak = 0;
+    let bestStreak = 0;
+    let puzzleHadWrongMove = false;
     let puzzles = [];
     let puzzleIndex = 0;
     let puzzle = null;
@@ -412,6 +430,13 @@
     let replyPending = false;
     let nextPlayerMoveIndex = 1;
     let lastMove = null;
+
+    try {
+      const savedStreak = JSON.parse(localStorage.getItem(STREAK_STORAGE_KEY) || "{}");
+      cleanStreak = Number.isSafeInteger(savedStreak.current) && savedStreak.current >= 0 ? savedStreak.current : 0;
+      bestStreak = Number.isSafeInteger(savedStreak.best) && savedStreak.best >= 0 ? savedStreak.best : 0;
+    } catch { /* Storage may be unavailable; streaks still work for this visit. */ }
+    renderStreak();
 
     try {
       puzzles = shufflePuzzles(puzzleCsvRows.map(parsePuzzleRow));
@@ -468,6 +493,7 @@
       replyPending = false;
       nextPlayerMoveIndex = 1;
       lastMove = { from: candidate.moves[0].slice(0, 2), to: candidate.moves[0].slice(2, 4) };
+      puzzleHadWrongMove = false;
 
       puzzleCounter.textContent = `Puzzle ${String(index + 1).padStart(2, "0")} of ${puzzles.length}`;
       puzzleIdLabel.textContent = `PUZZLE ${candidate.id}`;
@@ -655,6 +681,9 @@
         return;
       }
       selectedSquare = null;
+      puzzleHadWrongMove = true;
+      cleanStreak = 0;
+      saveStreak();
       setStatus("Not quite", "That isn't the move. Try another move; the position is ready for you.", "↻", "wrong");
       renderBoard();
       const target = boardElement.querySelector(`[data-square="${to}"]`);
@@ -678,6 +707,11 @@
       solved = true;
       replyPending = false;
       selectedSquare = null;
+      if (!puzzleHadWrongMove) {
+        cleanStreak += 1;
+        bestStreak = Math.max(bestStreak, cleanStreak);
+        saveStreak();
+      }
       turnLabel.textContent = "Puzzle complete";
       boardElement.setAttribute("aria-label", "Chessboard. Puzzle complete.");
       const lastPuzzle = puzzleIndex === puzzles.length - 1;
@@ -693,6 +727,16 @@
       statusIcon.textContent = icon;
       statusCard.classList.toggle("is-wrong", state === "wrong");
       statusCard.classList.toggle("is-solved", state === "solved");
+    }
+
+    function renderStreak() {
+      currentStreakLabel.textContent = String(cleanStreak);
+      bestStreakLabel.textContent = String(bestStreak);
+    }
+
+    function saveStreak() {
+      renderStreak();
+      try { localStorage.setItem(STREAK_STORAGE_KEY, JSON.stringify({ current: cleanStreak, best: bestStreak })); } catch { /* Keep the in-memory count if storage is blocked. */ }
     }
   </script>
 </body>

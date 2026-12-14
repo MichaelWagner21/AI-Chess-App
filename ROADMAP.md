@@ -40,7 +40,7 @@ Each milestone ends with a working version that can be opened in a browser and t
 - [x] Sample 100 valid puzzle rows from the local Lichess export and bundle them in the app.
 - [x] Shuffle the bundled puzzles on each app start and advance through the set with the existing next-puzzle action.
 - [x] Remove the full CSV import controls while keeping the existing solve and retry behavior.
-- [ ] Verify the 100-puzzle flow in a browser.
+- [x] Verify the 100-puzzle flow in a browser.
 
 ## CSV details to account for
 
@@ -49,3 +49,14 @@ The Lichess export is standard CSV with these columns: `PuzzleId`, `FEN`, `Moves
 ## Out of scope for the first version
 
 - [ ] Puzzle difficulty selection (can be considered after the initial version).
+
+## Milestone 5 - Track clean solving streaks
+
+**Browser result:** See current and personal-best consecutive puzzle counts, with only puzzles solved without a wrong move counting toward the streak.
+
+- [x] Show current and personal-best streaks in the puzzle panel.
+- [x] Reset the current streak on a wrong move; keep retrying the puzzle available.
+- [x] Increment after completing a puzzle with no wrong moves.
+- [x] Save streaks in browser local storage.
+- [ ] Verify behavior in a browser, including reload persistence.
+- [ ] Publish the update with GitHub Pages.
